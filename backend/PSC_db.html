@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PSC Database Schema Diagram</title>
+    <!-- Using a specific, stable version of Mermaid -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f2f5;
+            color: #333;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .header p {
+            color: #666;
+        }
+        .main-container {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        /* Diagram Container */
+        .diagram-box {
+            flex: 1;
+            background-color: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+
+        /* Map Key / Legend Styling */
+        .legend-box {
+            width: 280px;
+            background-color: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 20px;
+            border-left: 5px solid #6c5ce7;
+        }
+
+        .legend-title {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+            color: #2c3e50;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 0.9em;
+        }
+
+        .symbol {
+            font-family: monospace;
+            font-weight: bold;
+            background: #eee;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-right: 10px;
+            min-width: 40px;
+            text-align: center;
+            color: #d63031;
+        }
+
+        .line-symbol {
+            width: 40px;
+            height: 20px;
+            margin-right: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Custom SVG lines for legend */
+        .one-to-many svg { stroke: #333; stroke-width: 2; }
+
+        /* Mermaid specific overrides */
+        .mermaid {
+            display: flex;
+            justify-content: center;
+        }
+
+        @media (max-width: 1000px) {
+            .main-container {
+                flex-direction: column-reverse;
+            }
+            .legend-box {
+                width: auto;
+                position: static;
+                margin-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>PSC Database Schema</h1>
+        <p>Entity Relationship Diagram (ERD) based on Requirement Document</p>
+    </div>
+
+    <div class="main-container">
+        <!-- The Diagram -->
+        <div class="diagram-box">
+            <div class="mermaid">
+            erDiagram
+                %% --- RELATIONSHIPS ---
+
+                %% Company to Attributes
+                COMPANIES ||--o{ COMPANY_ADDRESSES : "has_branches"
+                COMPANIES ||--o{ COMPANY_DOCUMENTS : "maintains"
+
+                %% The Many-to-Many Resolution (Companies <-> Individuals)
+                COMPANIES ||--o{ COMPANY_REPRESENTATIVES : "employs"
+                INDIVIDUALS ||--o{ COMPANY_REPRESENTATIVES : "represents"
+
+                %% Meeting Management
+                MEETINGS ||--o{ MEETING_ATTENDEES : "tracks"
+                INDIVIDUALS ||--o{ MEETING_ATTENDEES : "attends"
+
+                MEETINGS ||--o{ MEETING_AGENDA_ITEMS : "consists_of"
+                MEETING_AGENDA_ITEMS ||--o{ ACTION_ITEMS : "generates_tasks"
+
+                %% Task Assignment
+                INDIVIDUALS ||--o{ ACTION_ITEMS : "assigned_to"
+
+                %% Security & Audit
+                USERS ||--o{ AUDIT_LOGS : "performs_actions"
+
+
+                %% --- ENTITY DEFINITIONS ---
+
+                COMPANIES {
+                    int id PK "Primary Key"
+                    string name_en "English Name"
+                    string name_ar "Arabic Name"
+                    string registration_number "Unique ID"
+                    string tax_id
+                    enum type "Importer/Exporter/Shipping Line"
+                    enum status "Active/Suspended"
+                }
+
+                COMPANY_ADDRESSES {
+                    int id PK
+                    int company_id FK "Foreign Key"
+                    string city
+                    string governorate
+                    string address_line
+                    boolean is_primary
+                }
+
+                COMPANY_DOCUMENTS {
+                    int id PK
+                    int company_id FK
+                    string doc_type "License/Reg/Cert"
+                    string file_url
+                    date expiry_date
+                }
+
+                INDIVIDUALS {
+                    int id PK
+                    string national_id "Unique"
+                    string full_name_en
+                    string full_name_ar
+                    string mobile
+                    string email
+                }
+
+                %% Join Table for Many-to-Many
+                COMPANY_REPRESENTATIVES {
+                    int id PK
+                    int company_id FK
+                    int individual_id FK
+                    string role "Director/Agent/Staff"
+                    date start_date
+                    boolean active
+                }
+
+                MEETINGS {
+                    int id PK
+                    string title
+                    datetime meeting_date
+                    string location
+                    string minutes_pdf_url
+                }
+
+                MEETING_ATTENDEES {
+                    int id PK
+                    int meeting_id FK
+                    int individual_id FK
+                    enum role "Chair/Observer/Member"
+                    boolean present
+                }
+
+                MEETING_AGENDA_ITEMS {
+                    int id PK
+                    int meeting_id FK
+                    int sequence_no
+                    string title
+                    text decision_text
+                }
+
+                ACTION_ITEMS {
+                    int id PK
+                    int agenda_item_id FK
+                    int assigned_to_id FK "Linked to Individual"
+                    string description
+                    date due_date
+                    enum status "Open/In_Progress/Done"
+                }
+
+                USERS {
+                    int id PK
+                    string username
+                    string password_hash
+                    enum role "Admin/Staff"
+                }
+
+                AUDIT_LOGS {
+                    bigint id PK
+                    int user_id FK
+                    string table_name
+                    string action "Create/Update/Delete"
+                    json changes
+                    datetime timestamp
+                }
+            </div>
+        </div>
+
+        <!-- The Map Key / Legend -->
+        <div class="legend-box">
+            <div class="legend-title">Map Key (Legend)</div>
+
+            <div class="legend-item">
+                <span class="symbol">PK</span>
+                <span><b>Primary Key</b> (Unique ID)</span>
+            </div>
+
+            <div class="legend-item">
+                <span class="symbol">FK</span>
+                <span><b>Foreign Key</b> (Link to another table)</span>
+            </div>
+
+            <div class="legend-item">
+                <span class="symbol">string</span>
+                <span>Text / Characters</span>
+            </div>
+
+            <div class="legend-item">
+                <span class="symbol">int</span>
+                <span>Number (Integer)</span>
+            </div>
+
+            <hr style="border: 0; border-top: 1px solid #eee; margin: 15px 0;">
+
+            <div class="legend-title">Relationships</div>
+
+            <div class="legend-item">
+                <div class="line-symbol one-to-many">
+                    <!-- SVG simulation of ||--o{ -->
+                    <svg width="40" height="20">
+                        <line x1="0" y1="10" x2="25" y2="10" />
+                        <line x1="5" y1="5" x2="5" y2="15" /> <!-- Double line left -->
+                        <line x1="8" y1="5" x2="8" y2="15" />
+                        <circle cx="28" cy="10" r="3" fill="none" stroke="#333" /> <!-- Circle right -->
+                        <path d="M28 10 L40 5 M28 10 L40 15" stroke="#333" fill="none" /> <!-- Crow's foot -->
+                    </svg>
+                </div>
+                <div>
+                    <b>One-to-Many</b><br>
+                    <small>One Company has Many Documents</small>
+                </div>
+            </div>
+
+            <div class="legend-item">
+                <div class="line-symbol">
+                    <svg width="40" height="20">
+                        <line x1="0" y1="10" x2="40" y2="10" stroke="#333" stroke-width="2" stroke-dasharray="4" />
+                    </svg>
+                </div>
+                <div>
+                    <b>Connection</b><br>
+                    <small>Indicates tables are linked</small>
+                </div>
+            </div>
+
+            <div class="legend-item">
+                <div style="background:#fff; border:1px solid #ccc; padding:5px; border-radius:4px; font-size:0.8em; margin-right:10px;">
+                    M:M
+                </div>
+                <div>
+                    <b>Many-to-Many Resolution</b><br>
+                    <small>Uses a middle table (e.g., Representatives) to link Companies & Individuals.</small>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'default', // Options: default, forest, dark, neutral
+            securityLevel: 'loose',
+            er: {
+                useMaxWidth: false,
+                entityPadding: 20,
+                fontSize: 14,
+                layoutDirection: 'TB'
+            }
+        });
+    </script>
+</body>
+</html>
